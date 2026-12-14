@@ -10,12 +10,12 @@ export const MIXES = [
 ];
 
 export const SEARCH_SUGGESTIONS = [
-  'Sinhala',
-  'Yohani',
-  'Hip hop',
-  'Love songs',
   'Lo-fi',
+  'Hip hop',
   'Afrobeats',
+  'Electronic',
+  'House',
+  'Love',
+  'Chill',
   'Acoustic',
-  'R&B',
 ];

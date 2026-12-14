@@ -106,7 +106,7 @@ export default function ProfileScreen({ navigation }) {
           onPress={() =>
             Alert.alert(
               'Hikari 1.0.0',
-              'A music player inspired by hidara, built with Expo and React Native.\n\nStreams 30-second previews from the iTunes catalog, with offline downloads, playlists, lyrics and your own listening stats.'
+              'A music player inspired by hidara, built with Expo and React Native.\n\nStreams full songs from the Audius catalog, with offline downloads, playlists, lyrics, background playback and your own listening stats.'
             )
           }
         />

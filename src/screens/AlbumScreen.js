@@ -92,7 +92,7 @@ export default function AlbumScreen({ route, navigation }) {
               subtitle={
                 error
                   ? 'Check your connection and try again.'
-                  : 'This album has no previews available.'
+                  : 'This album has no streamable songs.'
               }
             />
           ) : null

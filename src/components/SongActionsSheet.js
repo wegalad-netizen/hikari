@@ -52,17 +52,17 @@ export default function SongActionsSheet({ song, visible, onClose }) {
   const download = library.downloads[song.id];
 
   const handleDownload = async () => {
-    if (!song.preview) {
-      Alert.alert('Not available', 'This song has no playable preview to download.');
+    if (!song.stream) {
+      Alert.alert('Not available', 'This song cannot be streamed right now.');
       return;
     }
     setBusy(true);
     try {
       const dir = new Directory(Paths.document, 'downloads');
       if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-      const dest = new File(dir, `${song.id}.m4a`);
+      const dest = new File(dir, `${song.id}.mp3`);
       if (dest.exists) dest.delete();
-      const file = await File.downloadFileAsync(song.preview, dest);
+      const file = await File.downloadFileAsync(song.stream, dest);
       library.addDownload(song, file.uri);
     } catch (e) {
       Alert.alert('Download failed', String(e?.message || e));

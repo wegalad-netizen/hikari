@@ -2,12 +2,12 @@
 
 A mobile music player inspired by [hidara](https://hidara.pages.dev), built with Expo and React Native.
 
-Hikari streams 30-second previews from the iTunes catalog (no API key needed), keeps your playlists and likes on-device, downloads songs for offline playback, shows lyrics, and tracks your listening for leaderboards and a Wrapped recap.
+Hikari streams full-length songs from the [Audius](https://audius.co) catalog (no API key needed), keeps your playlists and likes on-device, downloads songs for offline playback, shows lyrics, plays in the background, and tracks your listening for leaderboards and a Wrapped recap.
 
 ## Features
 
 - **Home** - recently played, "Made for you" mixes, and your on-repeat songs
-- **Search** - songs, albums and artists from the iTunes catalog
+- **Search** - songs, albums and artists from the Audius catalog
 - **Player** - full-screen now playing with seek bar, shuffle, repeat, queue and lyrics
 - **Library** - playlists, liked songs, downloads, recently played
 - **Downloads** - save songs locally with `expo-file-system` and play them offline
@@ -24,7 +24,7 @@ Listening time, likes, playlists and downloads are persisted with AsyncStorage.
 - `expo-audio` for playback
 - React Navigation (bottom tabs + native stack)
 - `expo-file-system` for offline downloads
-- iTunes Search API for the catalog, lyrics.ovh for lyrics
+- Audius API for the catalog, lyrics.ovh for lyrics, YouTube's official player for YouTube songs
 
 ## Run it
 
@@ -53,6 +53,6 @@ Open the **Releases** page of this repo and download the latest `app-release.apk
 
 ## Notes
 
-- Audio previews are 30 seconds - that is what the iTunes catalog provides without a paid music API.
+- Songs stream in full from Audius, and play in the background with lock-screen controls in the built APK.
 - Friends shown in Ranks are sample profiles; your own numbers are real. A real social backend would be the next step.
 - This is an original UI inspired by hidara's feature set, not a copy of its assets or code.

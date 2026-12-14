@@ -45,7 +45,11 @@ export function PlayerProvider({ children }) {
   const current = queue[index] || null;
 
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'doNotMix' }).catch(() => {});
+    setAudioModeAsync({
+      playsInSilentMode: true,
+      interruptionMode: 'doNotMix',
+      shouldPlayInBackground: true,
+    }).catch(() => {});
     return () => {
       if (playerRef.current) playerRef.current.remove();
     };
@@ -75,10 +79,24 @@ export function PlayerProvider({ children }) {
       setPosition(0);
       setDuration(0);
       const localUri = libraryRef.current.downloads?.[song.id]?.uri;
-      const uri = localUri || song.preview;
+      const uri = localUri || song.stream;
       if (!uri) return;
       player.replace(uri);
       player.play();
+      try {
+        player.setActiveForLockScreen(
+          true,
+          {
+            title: song.title,
+            artist: song.artist,
+            albumTitle: song.album || 'Hikari',
+            artworkUrl: song.artwork || undefined,
+          },
+          { showSeekForward: true, showSeekBackward: true }
+        );
+      } catch {
+        // lock screen controls are best-effort (not available everywhere)
+      }
       setIsPlaying(true);
       libraryRef.current.addRecent(song);
     },
