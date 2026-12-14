@@ -1,0 +1,51 @@
+# Hikari
+
+A mobile music player inspired by [hidara](https://hidara.pages.dev), built with Expo and React Native.
+
+Hikari streams 30-second previews from the iTunes catalog (no API key needed), keeps your playlists and likes on-device, downloads songs for offline playback, shows lyrics, and tracks your listening for leaderboards and a Wrapped recap.
+
+## Features
+
+- **Home** - recently played, "Made for you" mixes, and your on-repeat songs
+- **Search** - songs, albums and artists from the iTunes catalog
+- **Player** - full-screen now playing with seek bar, shuffle, repeat, queue and lyrics
+- **Library** - playlists, liked songs, downloads, recently played
+- **Downloads** - save songs locally with `expo-file-system` and play them offline
+- **Ranks** - weekly / all-time / last-24h leaderboards, built from your real listening minutes
+- **Wrapped** - your top songs, artists and genres for the week, month, year or all time
+- **Profile** - listening stats, history reset and app info
+
+Listening time, likes, playlists and downloads are persisted with AsyncStorage.
+
+## Tech
+
+- Expo SDK 58 / React Native / React 19
+- `expo-audio` for playback
+- React Navigation (bottom tabs + native stack)
+- `expo-file-system` for offline downloads
+- iTunes Search API for the catalog, lyrics.ovh for lyrics
+
+## Run it
+
+```bash
+npm install
+npx expo start
+```
+
+Then scan the QR code with Expo Go (it must support SDK 58).
+
+## Build an APK
+
+This repo ships with a GitHub Actions workflow (`.github/workflows/build-apk.yml`). Every push to `main` (or a manual run from the Actions tab):
+
+1. runs `expo prebuild` to generate the native Android project,
+2. builds a release APK with Gradle (`arm64-v8a`),
+3. uploads it as a build artifact **and** attaches it to a GitHub Release.
+
+Open the **Releases** page of this repo and download the latest `app-release.apk` to install it on your phone.
+
+## Notes
+
+- Audio previews are 30 seconds - that is what the iTunes catalog provides without a paid music API.
+- Friends shown in Ranks are sample profiles; your own numbers are real. A real social backend would be the next step.
+- This is an original UI inspired by hidara's feature set, not a copy of its assets or code.
