@@ -1,12 +1,100 @@
 import React, { useMemo } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLibrary } from '../store/LibraryContext';
+import { useUpdate } from '../store/UpdateContext';
 import { aggregateListens } from '../utils/stats';
 import { formatMinutes, startOfWeek } from '../utils/format';
+import { APP_BUILD, APP_VERSION } from '../version';
 import { colors, gradients } from '../theme';
+
+function UpdateCard() {
+  const { phase, latest, error, check, install, openReleasePage, appBuild } = useUpdate();
+
+  if (phase === 'idle' || phase === 'checking') {
+    return (
+      <View style={styles.updateCard}>
+        <ActivityIndicator size="small" color={colors.muted} />
+        <Text style={styles.updateText}>Checking for updates…</Text>
+      </View>
+    );
+  }
+
+  if (phase === 'downloading') {
+    return (
+      <View style={styles.updateCard}>
+        <ActivityIndicator size="small" color={colors.accent} />
+        <Text style={styles.updateText}>
+          Downloading update{latest?.build ? ` (build ${latest.build})` : ''}…
+        </Text>
+      </View>
+    );
+  }
+
+  if (phase === 'ready') {
+    return (
+      <View style={[styles.updateCard, styles.updateCardReady]}>
+        <Ionicons name="cloud-done-outline" size={20} color={colors.accent} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.updateTitle}>Update ready · build {latest?.build}</Text>
+          <Text style={styles.updateSub}>Downloaded in the background</Text>
+        </View>
+        <Pressable style={styles.updateBtn} onPress={install}>
+          <Text style={styles.updateBtnText}>Install</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (phase === 'latest') {
+    return (
+      <View style={styles.updateCard}>
+        <Ionicons name="checkmark-circle-outline" size={18} color={colors.muted} />
+        <Text style={styles.updateText}>You're up to date · build {appBuild}</Text>
+      </View>
+    );
+  }
+
+  if (phase === 'dev') {
+    return (
+      <View style={styles.updateCard}>
+        <Ionicons name="construct-outline" size={18} color={colors.muted} />
+        <Text style={styles.updateText}>
+          Dev build{latest?.build ? ` · latest release is build ${latest.build}` : ''}
+        </Text>
+        <Pressable onPress={openReleasePage} hitSlop={8}>
+          <Text style={styles.updateLink}>Releases</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (phase === 'error') {
+    return (
+      <View style={styles.updateCard}>
+        <Ionicons name="alert-circle-outline" size={18} color={colors.danger} />
+        <Text style={[styles.updateText, { flex: 1 }]} numberOfLines={2}>
+          Update check failed{error ? ` · ${error}` : ''}
+        </Text>
+        <Pressable onPress={check} hitSlop={8}>
+          <Text style={styles.updateLink}>Retry</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return null;
+}
 
 function MenuRow({ icon, label, sublabel, onPress, danger }) {
   return (
@@ -26,6 +114,7 @@ function MenuRow({ icon, label, sublabel, onPress, danger }) {
 export default function ProfileScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const library = useLibrary();
+  const update = useUpdate();
 
   const weekAgg = useMemo(() => aggregateListens(library.listens, startOfWeek()), [library.listens]);
   const allAgg = useMemo(() => aggregateListens(library.listens, 0), [library.listens]);
@@ -74,6 +163,8 @@ export default function ProfileScreen({ navigation }) {
         </View>
       </View>
 
+      <UpdateCard />
+
       <View style={styles.menu}>
         <MenuRow
           icon="sparkles"
@@ -101,11 +192,23 @@ export default function ProfileScreen({ navigation }) {
           onPress={confirmClear}
         />
         <MenuRow
+          icon="cloud-download-outline"
+          label="Check for updates"
+          sublabel={
+            update.phase === 'ready'
+              ? `Build ${update.latest?.build} ready to install`
+              : update.latest?.build
+                ? `Latest release is build ${update.latest.build}`
+                : 'From GitHub releases'
+          }
+          onPress={update.check}
+        />
+        <MenuRow
           icon="information-circle-outline"
           label="About Hikari"
           onPress={() =>
             Alert.alert(
-              'Hikari 1.0.0',
+              `Hikari ${APP_VERSION}${APP_BUILD ? ` · build ${APP_BUILD}` : ''}`,
               'A music player inspired by hidara, built with Expo and React Native.\n\nStreams full songs from the Audius catalog, with offline downloads, playlists, lyrics, background playback and your own listening stats.'
             )
           }
@@ -137,6 +240,31 @@ const styles = StyleSheet.create({
   },
   statValue: { color: colors.text, fontSize: 15, fontWeight: '800' },
   statLabel: { color: colors.muted, fontSize: 10.5, marginTop: 4 },
+  updateCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: 16,
+    marginTop: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  updateCardReady: { borderColor: 'rgba(255,196,107,0.5)', backgroundColor: colors.accentSoft },
+  updateText: { color: colors.muted, fontSize: 12, flex: 1 },
+  updateTitle: { color: colors.text, fontSize: 12.5, fontWeight: '700' },
+  updateSub: { color: colors.muted, fontSize: 10.5, marginTop: 2 },
+  updateLink: { color: colors.accent, fontSize: 11.5, fontWeight: '700' },
+  updateBtn: {
+    backgroundColor: colors.accent,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  updateBtnText: { color: '#1A1206', fontSize: 11.5, fontWeight: '800' },
   menu: { paddingHorizontal: 16, marginTop: 22, gap: 4 },
   menuRow: {
     flexDirection: 'row',

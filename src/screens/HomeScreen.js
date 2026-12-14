@@ -90,6 +90,7 @@ export default function HomeScreen() {
                 term: mix.term,
                 emoji: mix.emoji,
                 gradientIndex: i,
+                source: mix.source || 'audius',
               })
             }
           >

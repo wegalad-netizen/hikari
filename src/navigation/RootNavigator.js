@@ -6,6 +6,7 @@ import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MiniPlayer from '../components/MiniPlayer';
+import { useUpdate } from '../store/UpdateContext';
 import HomeScreen from '../screens/HomeScreen';
 import SearchScreen from '../screens/SearchScreen';
 import LibraryScreen from '../screens/LibraryScreen';
@@ -35,6 +36,7 @@ const TAB_ICONS = {
 
 function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { phase } = useUpdate();
   return (
     <View style={styles.tabsRoot}>
       <Tab.Navigator
@@ -61,7 +63,20 @@ function TabsLayout() {
         <Tab.Screen name="Search" component={SearchScreen} />
         <Tab.Screen name="Library" component={LibraryScreen} />
         <Tab.Screen name="Ranks" component={RanksScreen} />
-        <Tab.Screen name="Profile" component={ProfileScreen} />
+        <Tab.Screen
+          name="Profile"
+          component={ProfileScreen}
+          options={{
+            tabBarBadge: phase === 'ready' ? ' ' : undefined,
+            tabBarBadgeStyle: {
+              backgroundColor: colors.accent,
+              minWidth: 8,
+              maxHeight: 8,
+              borderRadius: 4,
+              marginTop: -2,
+            },
+          }}
+        />
       </Tab.Navigator>
       <MiniPlayer />
     </View>

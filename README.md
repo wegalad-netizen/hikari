@@ -14,6 +14,8 @@ Hikari streams full-length songs from the [Audius](https://audius.co) catalog (n
 - **Ranks** - weekly / all-time / last-24h leaderboards, built from your real listening minutes
 - **Wrapped** - your top songs, artists and genres for the week, month, year or all time
 - **YouTube** - play full songs through YouTube's official player (paste a link, or search with an API key)
+- **Sinhala mixes** - Sinhala Gold and Sinhala Classics, streamed from the Internet Archive
+- **In-app updates** - the app checks GitHub Releases on launch, downloads the new APK automatically and installs it with one tap
 - **Profile** - listening stats, history reset and app info
 
 Listening time, likes, playlists and downloads are persisted with AsyncStorage.
@@ -24,7 +26,7 @@ Listening time, likes, playlists and downloads are persisted with AsyncStorage.
 - `expo-audio` for playback
 - React Navigation (bottom tabs + native stack)
 - `expo-file-system` for offline downloads
-- Audius API for the catalog, lyrics.ovh for lyrics, YouTube's official player for YouTube songs
+- Audius API for the catalog, Internet Archive for Sinhala music, lyrics.ovh for lyrics, YouTube's official player for YouTube songs
 
 ## Run it
 
@@ -50,6 +52,10 @@ Open the **Releases** page of this repo and download the latest `app-release.apk
 - Open **Search → YouTube** and paste any YouTube / YouTube Music link to play it.
 - To search YouTube directly, create a YouTube Data API v3 key and set `EXPO_PUBLIC_YOUTUBE_API_KEY` (locally in `.env`, or as a repo secret named `EXPO_PUBLIC_YOUTUBE_API_KEY` for the APK build).
 - Full songs play through YouTube's official embedded player, ads included, as YouTube requires. Raw audio extraction is intentionally not part of Hikari.
+
+## Updates
+
+Every APK build gets a build number (`build-N` release tag). On launch Hikari asks GitHub for the latest release; if it is newer it downloads the APK in the background and shows **Install** in Profile. Android always asks you to confirm the install - silent installs are not allowed. You may need to allow "install unknown apps" for Hikari the first time.
 
 ## Notes
 
