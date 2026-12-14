@@ -10,6 +10,7 @@ import SongRow from '../components/SongRow';
 import { MIXES } from '../data/mixes';
 import { useLibrary } from '../store/LibraryContext';
 import { usePlayer } from '../store/PlayerContext';
+import { trendingSongs } from '../api/catalog';
 import { aggregateListens } from '../utils/stats';
 import { greeting } from '../utils/format';
 import { colors, gradients } from '../theme';
@@ -27,6 +28,17 @@ export default function HomeScreen() {
         .map((x) => x.song),
     [listens]
   );
+
+  const [fresh, setFresh] = React.useState([]);
+  React.useEffect(() => {
+    let alive = true;
+    trendingSongs(12)
+      .then((res) => alive && setFresh(res))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const dateLabel = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
@@ -83,16 +95,24 @@ export default function HomeScreen() {
           <Pressable
             key={mix.id}
             style={styles.mixPressable}
-            onPress={() =>
+            onPress={() => {
+              if (mix.youtube) {
+                navigation.navigate('YouTubeSearch', {
+                  query: mix.term,
+                  title: mix.title,
+                  publishedAfter: mix.publishedAfter,
+                  order: mix.order,
+                });
+                return;
+              }
               navigation.navigate('Collection', {
                 title: mix.title,
                 subtitle: mix.subtitle,
                 term: mix.term,
                 emoji: mix.emoji,
                 gradientIndex: i,
-                source: mix.source || 'audius',
-              })
-            }
+              });
+            }}
           >
             <LinearGradient
               colors={gradients.mix[i % gradients.mix.length]}
@@ -109,6 +129,29 @@ export default function HomeScreen() {
           </Pressable>
         ))}
       </View>
+
+      {fresh.length > 0 ? (
+        <>
+          <SectionHeader title="Fresh this week" actionLabel="Play all" onAction={() => player.playSongs(fresh, 0)} />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.hRow}
+          >
+            {fresh.map((song, i) => (
+              <Pressable key={song.id} style={styles.recentCard} onPress={() => player.playSongs(fresh, i)}>
+                <Artwork uri={song.artwork} size={116} radius={14} />
+                <Text numberOfLines={1} style={styles.recentTitle}>
+                  {song.title}
+                </Text>
+                <Text numberOfLines={1} style={styles.recentArtist}>
+                  {song.artist}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
 
       {topSongs.length > 0 ? (
         <>

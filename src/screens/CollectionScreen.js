@@ -14,12 +14,11 @@ import SongRow from '../components/SongRow';
 import SongActionsSheet from '../components/SongActionsSheet';
 import EmptyState from '../components/EmptyState';
 import { searchSongs } from '../api/catalog';
-import { searchArchiveSongs } from '../api/archive';
 import { usePlayer } from '../store/PlayerContext';
 import { colors, gradients } from '../theme';
 
 export default function CollectionScreen({ route, navigation }) {
-  const { title, subtitle, term, emoji, gradientIndex = 0, source = 'audius' } = route.params || {};
+  const { title, subtitle, term, emoji, gradientIndex = 0 } = route.params || {};
   const insets = useSafeAreaInsets();
   const player = usePlayer();
   const [songs, setSongs] = useState([]);
@@ -31,15 +30,14 @@ export default function CollectionScreen({ route, navigation }) {
     let alive = true;
     setLoading(true);
     setError(null);
-    const fetcher = source === 'archive' ? searchArchiveSongs : searchSongs;
-    fetcher(term || title, 50)
+    searchSongs(term || title, 50)
       .then((res) => alive && setSongs(res))
       .catch((e) => alive && setError(String(e?.message || e)))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [term, title, source]);
+  }, [term, title]);
 
   const header = (
     <View>

@@ -1,5 +1,5 @@
 export const MIXES = [
-  { id: 'sinhala', title: 'Sinhala Gold', subtitle: 'The island sound', term: 'sinhala songs', emoji: '🌙', source: 'archive' },
+  { id: 'sinhala', title: 'Sinhala Hitz', subtitle: 'New Sinhala on YouTube', term: 'sinhala songs', emoji: '🌙', youtube: true, publishedAfter: '2020-01-01T00:00:00Z', order: 'date' },
   { id: 'love', title: 'Love Language', subtitle: 'Slow and tender', term: 'love songs', emoji: '💌' },
   { id: 'hiphop', title: 'Hip-Hop Pulse', subtitle: 'Heavy rotation', term: 'hip hop hits', emoji: '🔥' },
   { id: 'midnight', title: 'After Midnight', subtitle: 'Late night R&B', term: 'late night r&b', emoji: '🌃' },

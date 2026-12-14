@@ -66,6 +66,11 @@ export async function searchSongs(term, limit = 30) {
   return dedupeSongs((data.data || []).map(normalizeSong));
 }
 
+export async function trendingSongs(limit = 12) {
+  const data = await getJson(`/tracks/trending?time=week&limit=${limit}`);
+  return dedupeSongs((data.data || []).map(normalizeSong));
+}
+
 export async function searchAlbums(term, limit = 20) {
   const data = await getJson(`/playlists/search?query=${encodeURIComponent(term)}&limit=${limit}`);
   return (data.data || []).map(normalizePlaylist);

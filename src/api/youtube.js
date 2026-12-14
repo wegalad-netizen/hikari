@@ -29,6 +29,10 @@ function decodeEntities(str = '') {
     .replace(/&gt;/g, '>');
 }
 
+// Titles/channels that are talks or worship rather than music.
+const BLOCKED_CONTENT =
+  /buddh|dhamma|bhavana|pirith|nasheed|quran|islam|muslim|christian|gospel|hindu|bhajan|devotional|sermon|preach|church|monk|thero|පිරිත්|දේශනා|භාවනා|බුද්ධ|කුරාන/i;
+
 /** No API key needed: resolves title, channel and artwork for one video. */
 export async function fetchYouTubeOEmbed(id) {
   const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(
@@ -46,11 +50,13 @@ export async function fetchYouTubeOEmbed(id) {
 }
 
 /** Music search through the YouTube Data API (needs EXPO_PUBLIC_YOUTUBE_API_KEY). */
-export async function searchYouTube(query) {
+export async function searchYouTube(query, { publishedAfter, order } = {}) {
   if (!YOUTUBE_API_KEY) throw new Error('No YouTube API key configured');
   const url =
     'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video' +
-    `&videoCategoryId=10&maxResults=25&q=${encodeURIComponent(query)}&key=${YOUTUBE_API_KEY}`;
+    `&videoCategoryId=10&maxResults=25&q=${encodeURIComponent(query)}&key=${YOUTUBE_API_KEY}` +
+    (publishedAfter ? `&publishedAfter=${encodeURIComponent(publishedAfter)}` : '') +
+    (order ? `&order=${encodeURIComponent(order)}` : '');
   const res = await fetch(url);
   const data = await res.json();
   if (!res.ok) {
@@ -58,6 +64,10 @@ export async function searchYouTube(query) {
   }
   return (data.items || [])
     .filter((item) => item.id?.videoId)
+    .filter(
+      (item) =>
+        !BLOCKED_CONTENT.test(`${item.snippet?.title || ''} ${item.snippet?.channelTitle || ''}`)
+    )
     .map((item) => ({
       id: item.id.videoId,
       title: decodeEntities(item.snippet.title),
