@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Linking,
   Pressable,
@@ -28,16 +29,18 @@ function buildHtml(videoId) {
 <body>
 <div id="player"></div>
 <script>
+  function post(msg) {
+    try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch (e) {}
+  }
   var player;
   function onYouTubeIframeAPIReady() {
     player = new YT.Player('player', {
       videoId: '${videoId}',
       playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, modestbranding: 1 },
       events: {
-        onReady: function (e) { e.target.playVideo(); },
-        onError: function (e) {
-          try { window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error', code: e.data })); } catch (err) {}
-        }
+        onReady: function (e) { post({ type: 'ready' }); e.target.playVideo(); },
+        onStateChange: function (e) { post({ type: 'state', state: e.data }); },
+        onError: function (e) { post({ type: 'error', code: e.data }); }
       }
     });
   }
@@ -49,13 +52,51 @@ function buildHtml(videoId) {
 </html>`;
 }
 
+function errorText(code) {
+  switch (code) {
+    case 2:
+      return 'This video link is invalid.';
+    case 5:
+      return 'The video player could not start. Try again, or open it on YouTube.';
+    case 100:
+      return 'This video is private or was removed.';
+    case 101:
+    case 150:
+      return "The owner doesn't allow this video to play outside YouTube.";
+    default:
+      return "This video can't be played here. Open it on YouTube instead.";
+  }
+}
+
 export default function YouTubePlayerScreen({ route, navigation }) {
   const { video, related = [] } = route.params || {};
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const [started, setStarted] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [playerError, setPlayerError] = useState(null);
+  const webviewRef = useRef(null);
+
   const html = useMemo(() => buildHtml(video.id), [video.id]);
   const playerHeight = Math.round((width * 9) / 16);
   const upNext = related.filter((item) => item.id !== video.id);
+
+  useEffect(() => {
+    if (!started || ready) return;
+    const timer = setTimeout(() => setSlow(true), 10000);
+    return () => clearTimeout(timer);
+  }, [started, ready]);
+
+  useEffect(() => {
+    setStarted(false);
+    setReady(false);
+    setSlow(false);
+    setPlayerError(null);
+  }, [video.id]);
+
+  const openOnYouTube = () =>
+    Linking.openURL(`https://www.youtube.com/watch?v=${video.id}`).catch(() => {});
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 6 }]}>
@@ -64,48 +105,74 @@ export default function YouTubePlayerScreen({ route, navigation }) {
           <Ionicons name="chevron-down" size={24} color={colors.text} />
         </Pressable>
         <Text style={styles.topTitle}>YouTube</Text>
-        <Pressable
-          hitSlop={10}
-          style={styles.iconBtn}
-          onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${video.id}`)}
-        >
+        <Pressable hitSlop={10} style={styles.iconBtn} onPress={openOnYouTube}>
           <Ionicons name="open-outline" size={19} color={colors.text} />
         </Pressable>
       </View>
 
-      <WebView
-        key={video.id}
-        originWhitelist={['*']}
-        source={{ html }}
-        style={{ width, height: playerHeight, backgroundColor: '#000' }}
-        javaScriptEnabled
-        domStorageEnabled
-        allowsInlineMediaPlayback
-        mediaPlaybackRequiresUserAction={false}
-        allowsFullscreenVideo
-        setSupportMultipleWindows={false}
-        javaScriptCanOpenWindowsAutomatically={false}
-        onShouldStartLoadWithRequest={(request) => {
-          const url = request.url || '';
-          // Keep web content in the WebView; block intent://, vnd.youtube:, market:// …
-          return (
-            url.startsWith('http://') ||
-            url.startsWith('https://') ||
-            url.startsWith('about:') ||
-            url.startsWith('data:')
-          );
-        }}
-        onMessage={(event) => {
-          try {
-            const msg = JSON.parse(event.nativeEvent.data);
-            if (msg.type === 'error') {
-              console.log('YouTube player error', msg.code);
+      {started ? (
+        <WebView
+          ref={webviewRef}
+          key={video.id}
+          originWhitelist={['*']}
+          source={{ html }}
+          style={{ width, height: playerHeight, backgroundColor: '#000' }}
+          javaScriptEnabled
+          domStorageEnabled
+          allowsInlineMediaPlayback
+          mediaPlaybackRequiresUserAction={false}
+          allowsFullscreenVideo
+          setSupportMultipleWindows={false}
+          javaScriptCanOpenWindowsAutomatically={false}
+          onShouldStartLoadWithRequest={(request) => {
+            const url = request.url || '';
+            return (
+              url.startsWith('http://') ||
+              url.startsWith('https://') ||
+              url.startsWith('about:') ||
+              url.startsWith('data:')
+            );
+          }}
+          onMessage={(event) => {
+            try {
+              const msg = JSON.parse(event.nativeEvent.data);
+              if (msg.type === 'ready') setReady(true);
+              if (msg.type === 'error') setPlayerError(msg.code || -1);
+            } catch {
+              // ignore malformed messages
             }
-          } catch {
-            // ignore malformed messages
-          }
-        }}
-      />
+          }}
+        />
+      ) : (
+        <Pressable style={{ width, height: playerHeight }} onPress={() => setStarted(true)}>
+          <Image source={{ uri: video.artwork }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <View style={styles.thumbOverlay}>
+            <View style={styles.bigPlay}>
+              <Ionicons name="play" size={34} color="#fff" />
+            </View>
+            <Text style={styles.tapHint}>Tap to play</Text>
+          </View>
+        </Pressable>
+      )}
+
+      {started && !ready && !playerError ? (
+        <View style={styles.statusRow}>
+          <ActivityIndicator size="small" color={colors.muted} />
+          <Text style={styles.statusText}>
+            {slow ? 'Still loading… if nothing happens, open it on YouTube.' : 'Starting player…'}
+          </Text>
+        </View>
+      ) : null}
+
+      {playerError ? (
+        <View style={styles.errorBox}>
+          <Ionicons name="alert-circle-outline" size={18} color={colors.danger} />
+          <Text style={styles.errorText}>{errorText(playerError)}</Text>
+          <Pressable onPress={openOnYouTube} hitSlop={8}>
+            <Text style={styles.errorLink}>Open in YouTube</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
         <Text style={styles.title}>{video.title}</Text>
@@ -158,6 +225,44 @@ const styles = StyleSheet.create({
   },
   iconBtn: { padding: 4 },
   topTitle: { color: colors.muted, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 },
+  thumbOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  bigPlay: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tapHint: { color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '600' },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
+  statusText: { color: colors.muted, fontSize: 11.5, flex: 1 },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,90,90,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,90,90,0.25)',
+  },
+  errorText: { color: colors.text, fontSize: 11.5, flex: 1, lineHeight: 16 },
+  errorLink: { color: colors.accent, fontSize: 11.5, fontWeight: '700' },
   title: { color: colors.text, fontSize: 18, fontWeight: '800', paddingHorizontal: 16, marginTop: 14, lineHeight: 24 },
   channel: { color: colors.muted, fontSize: 12, paddingHorizontal: 16, marginTop: 4 },
   badge: {
@@ -189,7 +294,7 @@ const styles = StyleSheet.create({
     right: 4,
     bottom: 4,
     backgroundColor: 'rgba(0,0,0,0.7)',
-    borderRadius: 8,
+    borderRadius: 7,
     padding: 2,
   },
   rowTitle: { color: colors.text, fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
