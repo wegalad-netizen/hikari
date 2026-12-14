@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +18,12 @@ import EmptyState from '../components/EmptyState';
 import SongRow from '../components/SongRow';
 import SongActionsSheet from '../components/SongActionsSheet';
 import { searchAlbums, searchArtists, searchSongs } from '../api/catalog';
+import {
+  fetchYouTubeOEmbed,
+  parseYouTubeId,
+  searchYouTube,
+  YOUTUBE_API_KEY,
+} from '../api/youtube';
 import { SEARCH_SUGGESTIONS } from '../data/mixes';
 import { usePlayer } from '../store/PlayerContext';
 import { colors, gradients } from '../theme';
@@ -25,6 +32,7 @@ const TABS = [
   { key: 'songs', label: 'Songs' },
   { key: 'albums', label: 'Albums' },
   { key: 'artists', label: 'Artists' },
+  { key: 'youtube', label: 'YouTube' },
 ];
 
 export default function SearchScreen() {
@@ -40,6 +48,8 @@ export default function SearchScreen() {
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
   const [refresh, setRefresh] = useState(0);
+  const [ytResults, setYtResults] = useState([]);
+  const [ytVideo, setYtVideo] = useState(null);
 
   useEffect(() => {
     const q = query.trim();
@@ -47,6 +57,8 @@ export default function SearchScreen() {
       setSongs([]);
       setAlbums([]);
       setArtists([]);
+      setYtResults([]);
+      setYtVideo(null);
       setError(null);
       setLoading(false);
       return;
@@ -55,6 +67,25 @@ export default function SearchScreen() {
     setLoading(true);
     setError(null);
     const timer = setTimeout(() => {
+      if (tab === 'youtube') {
+        setYtVideo(null);
+        setYtResults([]);
+        const id = parseYouTubeId(q);
+        if (id) {
+          fetchYouTubeOEmbed(id)
+            .then((video) => alive && setYtVideo(video))
+            .catch((e) => alive && setError(String(e?.message || e)))
+            .finally(() => alive && setLoading(false));
+        } else if (YOUTUBE_API_KEY) {
+          searchYouTube(q)
+            .then((res) => alive && setYtResults(res))
+            .catch((e) => alive && setError(String(e?.message || e)))
+            .finally(() => alive && setLoading(false));
+        } else {
+          setLoading(false);
+        }
+        return;
+      }
       const fn =
         tab === 'songs' ? searchSongs : tab === 'albums' ? searchAlbums : searchArtists;
       fn(q, 30)
@@ -84,7 +115,7 @@ export default function SearchScreen() {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Songs, artists, albums…"
+          placeholder={tab === 'youtube' ? 'Search YouTube or paste a link…' : 'Songs, artists, albums…'}
           placeholderTextColor={colors.faint}
           style={styles.input}
           autoCorrect={false}
@@ -210,6 +241,80 @@ export default function SearchScreen() {
               <EmptyState title="No artists found" subtitle={`Nothing matched “${query}”.`} />
             )
           ) : null}
+          {tab === 'youtube' ? (
+            <>
+              {ytVideo ? (
+                <Pressable
+                  style={styles.ytCard}
+                  onPress={() => navigation.navigate('YouTubePlayer', { video: ytVideo })}
+                >
+                  <View>
+                    <Image source={{ uri: ytVideo.artwork }} style={styles.ytHero} />
+                    <View style={styles.ytHeroOverlay}>
+                      <View style={styles.ytHeroPlayBtn}>
+                        <Ionicons name="play" size={20} color="#fff" />
+                      </View>
+                    </View>
+                  </View>
+                  <Text numberOfLines={2} style={styles.ytTitle}>
+                    {ytVideo.title}
+                  </Text>
+                  <Text numberOfLines={1} style={styles.ytChannel}>
+                    {ytVideo.channel}
+                  </Text>
+                  <View style={styles.ytPlayRow}>
+                    <Ionicons name="logo-youtube" size={15} color="#FF4040" />
+                    <Text style={styles.ytPlayText}>Play full song</Text>
+                  </View>
+                </Pressable>
+              ) : null}
+
+              {ytResults.map((item) => (
+                <Pressable
+                  key={item.id}
+                  style={styles.ytRow}
+                  onPress={() =>
+                    navigation.navigate('YouTubePlayer', { video: item, related: ytResults })
+                  }
+                >
+                  <View>
+                    <Image source={{ uri: item.artwork }} style={styles.ytThumb} />
+                    <View style={styles.ytThumbPlay}>
+                      <Ionicons name="play" size={10} color="#fff" />
+                    </View>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={2} style={styles.ytRowTitle}>
+                      {item.title}
+                    </Text>
+                    <Text numberOfLines={1} style={styles.ytChannel}>
+                      {item.channel}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+
+              {!ytVideo && !ytResults.length ? (
+                <View style={{ paddingTop: 8 }}>
+                  <EmptyState
+                    icon="logo-youtube"
+                    title="Play full songs from YouTube"
+                    subtitle={
+                      YOUTUBE_API_KEY
+                        ? 'Search for a song, or paste a YouTube link.'
+                        : 'Paste a YouTube link into the search box. To search YouTube directly, set EXPO_PUBLIC_YOUTUBE_API_KEY.'
+                    }
+                  />
+                </View>
+              ) : null}
+
+              {ytVideo || ytResults.length ? (
+                <Text style={styles.ytNote}>
+                  Full songs · played by YouTube's official player
+                </Text>
+              ) : null}
+            </>
+          ) : null}
         </ScrollView>
       )}
 
@@ -270,4 +375,51 @@ const styles = StyleSheet.create({
   artistInitial: { color: colors.accent, fontSize: 18, fontWeight: '800' },
   artistName: { color: colors.text, fontSize: 14, fontWeight: '600' },
   artistGenre: { color: colors.muted, fontSize: 11.5, marginTop: 2 },
+  ytCard: {
+    marginHorizontal: 16,
+    marginTop: 14,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 12,
+  },
+  ytHero: { width: '100%', aspectRatio: 16 / 9, borderRadius: 10, backgroundColor: colors.surfaceAlt },
+  ytHeroOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ytHeroPlayBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ytTitle: { color: colors.text, fontSize: 14.5, fontWeight: '700', marginTop: 10 },
+  ytChannel: { color: colors.muted, fontSize: 11.5, marginTop: 2 },
+  ytPlayRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
+  ytPlayText: { color: colors.text, fontSize: 12, fontWeight: '700' },
+  ytRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+  },
+  ytThumb: { width: 96, height: 54, borderRadius: 8, backgroundColor: colors.surfaceAlt },
+  ytThumbPlay: {
+    position: 'absolute',
+    right: 4,
+    bottom: 4,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    borderRadius: 7,
+    padding: 2,
+  },
+  ytRowTitle: { color: colors.text, fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
+  ytNote: { color: colors.faint, fontSize: 10.5, textAlign: 'center', marginTop: 16 },
 });

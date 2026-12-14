@@ -13,6 +13,7 @@ import RanksScreen from '../screens/RanksScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import PlayerScreen from '../screens/PlayerScreen';
 import QueueScreen from '../screens/QueueScreen';
+import YouTubePlayerScreen from '../screens/YouTubePlayerScreen';
 import CollectionScreen from '../screens/CollectionScreen';
 import AlbumScreen from '../screens/AlbumScreen';
 import PlaylistScreen from '../screens/PlaylistScreen';
@@ -96,6 +97,7 @@ export default function RootNavigator() {
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
         />
         <Stack.Screen name="Queue" component={QueueScreen} />
+        <Stack.Screen name="YouTubePlayer" component={YouTubePlayerScreen} />
         <Stack.Screen name="Collection" component={CollectionScreen} />
         <Stack.Screen name="Album" component={AlbumScreen} />
         <Stack.Screen name="Playlist" component={PlaylistScreen} />

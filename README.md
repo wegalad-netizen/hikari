@@ -13,6 +13,7 @@ Hikari streams 30-second previews from the iTunes catalog (no API key needed), k
 - **Downloads** - save songs locally with `expo-file-system` and play them offline
 - **Ranks** - weekly / all-time / last-24h leaderboards, built from your real listening minutes
 - **Wrapped** - your top songs, artists and genres for the week, month, year or all time
+- **YouTube** - play full songs through YouTube's official player (paste a link, or search with an API key)
 - **Profile** - listening stats, history reset and app info
 
 Listening time, likes, playlists and downloads are persisted with AsyncStorage.
@@ -43,6 +44,12 @@ This repo ships with a GitHub Actions workflow (`.github/workflows/build-apk.yml
 3. uploads it as a build artifact **and** attaches it to a GitHub Release.
 
 Open the **Releases** page of this repo and download the latest `app-release.apk` to install it on your phone.
+
+## YouTube
+
+- Open **Search → YouTube** and paste any YouTube / YouTube Music link to play it.
+- To search YouTube directly, create a YouTube Data API v3 key and set `EXPO_PUBLIC_YOUTUBE_API_KEY` (locally in `.env`, or as a repo secret named `EXPO_PUBLIC_YOUTUBE_API_KEY` for the APK build).
+- Full songs play through YouTube's official embedded player, ads included, as YouTube requires. Raw audio extraction is intentionally not part of Hikari.
 
 ## Notes
 
