@@ -83,6 +83,18 @@ export default function YouTubePlayerScreen({ route, navigation }) {
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
         allowsFullscreenVideo
+        setSupportMultipleWindows={false}
+        javaScriptCanOpenWindowsAutomatically={false}
+        onShouldStartLoadWithRequest={(request) => {
+          const url = request.url || '';
+          // Keep web content in the WebView; block intent://, vnd.youtube:, market:// …
+          return (
+            url.startsWith('http://') ||
+            url.startsWith('https://') ||
+            url.startsWith('about:') ||
+            url.startsWith('data:')
+          );
+        }}
         onMessage={(event) => {
           try {
             const msg = JSON.parse(event.nativeEvent.data);
