@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Directory, File, Paths } from 'expo-file-system';
 import Sheet from './Sheet';
 import Artwork from './Artwork';
