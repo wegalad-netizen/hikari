@@ -42,10 +42,13 @@ function cleanName(name) {
  */
 export async function searchArchiveSongs(query, limit = 12) {
   const rows = Math.max(1, Math.min(limit, 12));
-  const q = `${query} AND mediatype:audio`;
+  const year = new Date().getFullYear();
+  // Only modern uploads: the archive is full of old recordings and talks.
+  const q = `${query} AND mediatype:audio AND year:[2020 TO ${year}]`;
   const url =
     `${SEARCH}?q=${encodeURIComponent(q)}` +
-    `&fl[]=identifier&fl[]=title&fl[]=creator&rows=${rows}&page=1&output=json`;
+    `&fl[]=identifier&fl[]=title&fl[]=creator&rows=${rows}&page=1&output=json` +
+    `&sort[]=addeddate+desc`;
   const data = await getJson(url);
   const docs = data?.response?.docs || [];
 
